@@ -24,12 +24,13 @@ def count_students():
 
 
 @app.route("/")
-def index():
+def index(error=None):
     average = average_grade()
     highest = highest_grade()
     count = count_students()
 
-    return render_template_string("""
+    return render_template_string(
+        """
         <!DOCTYPE html>
         <html>
         <head>
@@ -37,6 +38,10 @@ def index():
         </head>
         <body>
             <h1>Student Grade Manager</h1>
+
+            {% if error %}
+                <p style="color: red;">{{ error }}</p>
+            {% endif %}
 
             <form method="post">
                 <label for="name">Name:</label>
@@ -79,56 +84,43 @@ def index():
                 </tr>
                 {% endfor %}
             </table>
+
+            {% if not students %}
+                <p>No students registered.</p>
+            {% endif %}
         </body>
         </html>
-    """,
+        """,
         students=students,
         average=average,
         highest=highest,
-        count=count
+        count=count,
+        error=error,
     )
 
 
 @app.route("/", methods=["POST"])
 def add_student():
-    name = request.form["name"]
-    grade = request.form["grade"]
+    name = request.form.get("name", "").strip()
+    grade_input = request.form.get("grade", "")
+
+    if not name:
+        return index(error="Student name cannot be empty."), 400
 
     try:
-        grade = int(grade)
-        if not name or not isinstance(grade, int) or grade < 0 or grade > 100:
-            return render_template_string("""
-                <!DOCTYPE html>
-                <html>
-                <head>
-                    <title>Student Grade Manager</title>
-                </head>
-                <body>
-                    <h1>Student Grade Manager</h1>
-
-                    <p>Invalid input. Please enter a valid name and grade between 0 and 100.</p>
-                </body>
-                </html>
-            """)
+        grade = int(grade_input)
     except ValueError:
-        return render_template_string("""
-            <!DOCTYPE html>
-            <html>
-            <head>
-                <title>Student Grade Manager</title>
-            </head>
-            <body>
-                <h1>Student Grade Manager</h1>
+        return index(error="Grade must be an integer."), 400
 
-                <p>Invalid input. Please enter a valid name and grade between 0 and 100.</p>
-            </body>
-            </html>
-        """)
+    if not 0 <= grade <= 100:
+        return index(error="Grade must be between 0 and 100."), 400
 
-    students.append({
-        "name": name,
-        "grade": grade
-    })
+    students.append(
+        {
+            "name": name,
+            "grade": grade,
+        }
+    )
 
     return redirect("/")
 
