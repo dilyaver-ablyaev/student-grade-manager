@@ -1,4 +1,3 @@
-
 from flask import Flask, redirect, render_template_string, request
 
 app = Flask(__name__)
@@ -93,7 +92,38 @@ def index():
 @app.route("/", methods=["POST"])
 def add_student():
     name = request.form["name"]
-    grade = int(request.form["grade"])
+    grade = request.form["grade"]
+
+    try:
+        grade = int(grade)
+        if not name or not isinstance(grade, int) or grade < 0 or grade > 100:
+            return render_template_string("""
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <title>Student Grade Manager</title>
+                </head>
+                <body>
+                    <h1>Student Grade Manager</h1>
+
+                    <p>Invalid input. Please enter a valid name and grade between 0 and 100.</p>
+                </body>
+                </html>
+            """)
+    except ValueError:
+        return render_template_string("""
+            <!DOCTYPE html>
+            <html>
+            <head>
+                <title>Student Grade Manager</title>
+            </head>
+            <body>
+                <h1>Student Grade Manager</h1>
+
+                <p>Invalid input. Please enter a valid name and grade between 0 and 100.</p>
+            </body>
+            </html>
+        """)
 
     students.append({
         "name": name,
