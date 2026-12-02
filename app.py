@@ -35,7 +35,7 @@ def index():
             </table>
         </body>
         </html>
-    ''')
+    ''', students=students)
 
 @app.route('/', methods=['POST'])
 def add_student():
