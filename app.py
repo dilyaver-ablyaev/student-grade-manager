@@ -3,19 +3,18 @@ from flask import Flask, redirect, render_template_string, request
 app = Flask(__name__)
 
 students = []
+next_id = 1
 
 
 def average_grade():
     if not students:
         return 0
-
     return sum(s["grade"] for s in students) / len(students)
 
 
 def highest_grade():
     if not students:
         return None
-
     return max(students, key=lambda s: s["grade"])
 
 
@@ -25,15 +24,12 @@ def count_students():
 
 @app.route("/")
 def index(error=None):
-    average = average_grade()
-    highest = highest_grade()
-    count = count_students()
-
     return render_template_string(
         """
         <!DOCTYPE html>
-        <html>
+        <html lang="en">
         <head>
+            <meta charset="UTF-8">
             <title>Student Grade Manager</title>
         </head>
         <body>
@@ -43,7 +39,7 @@ def index(error=None):
                 <p style="color: red;">{{ error }}</p>
             {% endif %}
 
-            <form method="post">
+            <form method="POST" action="/">
                 <label for="name">Name:</label>
                 <input type="text" id="name" name="name">
                 <br><br>
@@ -52,7 +48,7 @@ def index(error=None):
                 <input type="number" id="grade" name="grade">
                 <br><br>
 
-                <input type="submit" value="Add Student">
+                <button type="submit">Add Student</button>
             </form>
 
             <h2>Statistics</h2>
@@ -71,16 +67,25 @@ def index(error=None):
 
             <h2>Student Records</h2>
 
-            <table border="1">
+            <table border="1" cellpadding="8">
                 <tr>
+                    <th>ID</th>
                     <th>Name</th>
                     <th>Grade</th>
+                    <th>Action</th>
                 </tr>
 
                 {% for student in students %}
                 <tr>
+                    <td>{{ student['id'] }}</td>
                     <td>{{ student['name'] }}</td>
                     <td>{{ student['grade'] }}</td>
+                    <td>
+                        <form method="POST"
+                              action="/delete/{{ student['id'] }}">
+                            <button type="submit">Delete</button>
+                        </form>
+                    </td>
                 </tr>
                 {% endfor %}
             </table>
@@ -92,15 +97,17 @@ def index(error=None):
         </html>
         """,
         students=students,
-        average=average,
-        highest=highest,
-        count=count,
+        average=average_grade(),
+        highest=highest_grade(),
+        count=count_students(),
         error=error,
     )
 
 
 @app.route("/", methods=["POST"])
 def add_student():
+    global next_id
+
     name = request.form.get("name", "").strip()
     grade_input = request.form.get("grade", "")
 
@@ -117,12 +124,25 @@ def add_student():
 
     students.append(
         {
+            "id": next_id,
             "name": name,
             "grade": grade,
         }
     )
 
+    next_id += 1
+
     return redirect("/")
+
+
+@app.route("/delete/<int:student_id>", methods=["POST"])
+def delete_student(student_id):
+    for student in students:
+        if student["id"] == student_id:
+            students.remove(student)
+            return redirect("/")
+
+    return index(error="Student not found."), 404
 
 
 if __name__ == "__main__":
