@@ -1,0 +1,24 @@
+cat > .gitignore <<'EOF'
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# AI development tools
+.aider*
+.agents/
+.codex/
+
+# Credentials and environment
+.aws/
+.env
+.env.*
+
+# Testing and linting
+.pytest_cache/
+.ruff_cache/
+.coverage
+
+# Editor
+.vscode/
+EOF
